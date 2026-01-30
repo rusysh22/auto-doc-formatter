@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoC Auto Doc Formatter | Professional Document Generator</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.02);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .editor-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        .preview-content h1,
+        .preview-content h2,
+        .preview-content h3 {
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .preview-content p {
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .action-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col text-slate-900">
+
+    <!-- Navbar -->
+    <nav class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-[1600px] mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-blue-600 to-indigo-600 text-white p-2 rounded-lg shadow-sm">
+                    <i class="fas fa-magic text-lg"></i>
+                </div>
+                <span
+                    class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-800 to-slate-600">RoC
+                    Auto Doc Formatter</span>
+            </div>
+
+            <a href="https://github.com/rusysh22" target="_blank"
+                class="text-slate-400 hover:text-slate-900 transition-colors p-2 rounded-full hover:bg-slate-100">
+                <i class="fab fa-github text-xl"></i>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-6 sm:p-8 h-[calc(100vh-5.5rem)] overflow-hidden">
+        <div class="max-w-[1600px] mx-auto h-full grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+            <!-- Left Column: Editor -->
+            <div class="flex flex-col gap-4 h-full overflow-hidden">
+                <div
+                    class="bg-white rounded-2xl editor-shadow border border-slate-200/60 overflow-hidden flex flex-col h-full relative group">
+
+                    <!-- Editor Header / Toolbar -->
+                    <div
+                        class="px-6 py-4 border-b border-slate-100 flex flex-wrap gap-4 justify-between items-center bg-white/50">
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="text-sm font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-2">
+                                <i class="fas fa-file-code text-slate-400"></i> Markdown Editor
+                            </span>
+                        </div>
+
+                        <!-- Main Actions Moved to Top -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="previewBtn"
+                                class="action-btn text-slate-600 hover:text-blue-600 hover:bg-blue-50 font-medium px-4 py-2 rounded-lg transition-colors flex items-center gap-2 text-sm border border-transparent hover:border-blue-100">
+                                <i class="fas fa-play text-xs"></i>
+                                Generate Preview
+                            </button>
+
+                            <div class="h-6 w-px bg-slate-200 mx-1"></div>
+
+                            <form id="exportForm" action="/generate" method="POST" class="flex items-center gap-2">
+                                <input type="hidden" name="text" id="hiddenText">
+                                <input type="hidden" name="margin" id="hiddenMargin" value="normal">
+                                <button type="submit" name="type" value="word" onclick="syncText()"
+                                    class="action-btn bg-white border border-slate-200 hover:border-blue-300 hover:text-blue-600 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium shadow-sm flex items-center gap-2">
+                                    <i class="fas fa-file-word text-blue-500"></i> Word
+                                </button>
+                                <button type="submit" name="type" value="ppt" onclick="syncText()"
+                                    class="action-btn bg-white border border-slate-200 hover:border-orange-300 hover:text-orange-600 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium shadow-sm flex items-center gap-2">
+                                    <i class="fas fa-file-powerpoint text-orange-500"></i> PPT
+                                </button>
+                                <button type="submit" name="type" value="html" onclick="syncText()"
+                                    class="action-btn bg-white border border-slate-200 hover:border-emerald-300 hover:text-emerald-600 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium shadow-sm flex items-center gap-2">
+                                    <i class="fas fa-code text-emerald-500"></i> HTML
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Editor Area -->
+                    <textarea id="text"
+                        class="w-full flex-grow p-6 resize-none focus:outline-none font-mono text-slate-700 text-[15px] leading-relaxed bg-transparent selection:bg-blue-100 selection:text-blue-900 overflow-y-auto"
+                        placeholder="# Start writing your document...
+
+## Supported Features
+- Regular formatting like **bold** and *italic*
+- Code snippets:
+```python
+def hello():
+    print('world')
+```
+- Tables and lists
+- Inline code styling using `backticks`"></textarea>
+
+                    <!-- Quick Syntax Guide (Footer of Editor) -->
+                    <div
+                        class="px-6 py-3 bg-slate-50 border-t border-slate-100 text-xs text-slate-500 flex gap-4 overflow-x-auto whitespace-nowrap">
+                        <span class="font-mono text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded"># H1</span>
+                        <span class="font-mono text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">## H2</span>
+                        <span class="font-mono text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">**Bold**</span>
+                        <span class="font-mono text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">`Code`</span>
+                        <span class="font-mono text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">```Block```</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Preview -->
+            <div class="flex flex-col h-full overflow-hidden">
+                <div
+                    class="bg-slate-100/50 rounded-2xl border border-slate-200/60 flex flex-col h-full overflow-hidden relative shadow-inner">
+
+                    <!-- Preview Header -->
+                    <div
+                        class="px-6 py-3 bg-white border-b border-slate-200 flex justify-between items-center z-20 shadow-sm shrink-0">
+                        <div class="flex items-center gap-4">
+                            <h3 class="font-semibold text-slate-700 flex items-center gap-2">
+                                <i class="fas fa-eye text-slate-400"></i> Live Preview
+                            </h3>
+                            <!-- Paper Size Selector -->
+                            <div class="flex items-center gap-2 border-l border-slate-200 pl-4">
+                                <span class="text-xs text-slate-400 font-medium uppercase tracking-wider">Size:</span>
+                                <select id="paperSize"
+                                    class="bg-slate-50 border border-slate-200 text-slate-600 text-xs rounded px-2 py-1 outline-none focus:border-blue-400 cursor-pointer hover:bg-white transition-colors">
+                                    <option value="a4" selected>A4</option>
+                                    <option value="a5">A5</option>
+                                    <option value="letter">Letter</option>
+                                    <option value="a3">A3</option>
+                                </select>
+                            </div>
+
+                            <!-- Margin Selector -->
+                            <div class="flex items-center gap-2 border-l border-slate-200 pl-4">
+                                <span class="text-xs text-slate-400 font-medium uppercase tracking-wider">Margin:</span>
+                                <select id="marginSelect"
+                                    class="bg-slate-50 border border-slate-200 text-slate-600 text-xs rounded px-2 py-1 outline-none focus:border-blue-400 cursor-pointer hover:bg-white transition-colors">
+                                    <option value="narrow">Narrow</option>
+                                    <option value="normal" selected>Normal</option>
+                                    <option value="wide">Wide</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Zoom Controls -->
+                        <div class="flex items-center gap-2 border-l border-slate-200 pl-4 ml-4">
+                            <button id="zoomOutBtn"
+                                class="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors">
+                                <i class="fas fa-minus text-[10px]"></i>
+                            </button>
+                            <span id="zoomLabel" class="text-xs font-mono text-slate-500 w-10 text-center">85%</span>
+                            <button id="zoomInBtn"
+                                class="w-6 h-6 flex items-center justify-center rounded hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+                        <button type="button"
+                            class="preview-toggle active px-4 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wide transition-all shadow-sm bg-white text-blue-600 w-20"
+                            data-type="word">Doc</button>
+                        <button type="button"
+                            class="preview-toggle px-4 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wide transition-all text-slate-500 hover:text-slate-900 w-20"
+                            data-type="ppt">Slide</button>
+                        <button type="button"
+                            class="preview-toggle px-4 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wide transition-all text-slate-500 hover:text-slate-900 w-20"
+                            data-type="html">Web</button>
+                    </div>
+
+
+                    <!-- Scroll Area -->
+                    <div class="flex-grow overflow-y-auto overflow-x-auto p-8" id="previewScrollArea">
+
+                        <!-- Empty State -->
+                        <div id="emptyPreview" class="flex flex-col items-center justify-center h-full text-slate-400">
+                            <div
+                                class="w-16 h-16 bg-slate-200 rounded-full flex items-center justify-center mb-4 text-slate-400">
+                                <i class="fas fa-magic text-2xl"></i>
+                            </div>
+                            <p class="text-lg font-medium text-slate-600">Ready to preview</p>
+                            <p class="text-sm">Type your markdown and hit Generate Preview</p>
+                        </div>
+
+                        <!-- Content -->
+                        <div id="previewContent"
+                            class="hidden transition-all duration-300 w-full max-w-[210mm] mx-auto">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-500 font-medium">
+        &copy; Muhammad Rusydani Shubkhi 2025. All rights reserved.
+    </footer>
+
+    <script>
+        function syncText() {
+            document.getElementById('hiddenText').value = document.getElementById('text').value;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const previewBtn = document.getElementById('previewBtn');
+            const emptyPreview = document.getElementById('emptyPreview');
+            const previewContent = document.getElementById('previewContent');
+            const textInput = document.getElementById('text');
+            const toggles = document.querySelectorAll('.preview-toggle');
+            const paperSizeSelect = document.getElementById('paperSize');
+            const paperSizeContainer = document.querySelector('.border-l.border-slate-200'); // To toggle visibility
+
+            const marginSelect = document.getElementById('marginSelect');
+            const hiddenMargin = document.getElementById('hiddenMargin');
+
+            // Zoom Controls
+            const zoomOutBtn = document.getElementById('zoomOutBtn');
+            const zoomInBtn = document.getElementById('zoomInBtn');
+            const zoomLabel = document.getElementById('zoomLabel');
+            let currentZoom = 0.85; // Default 85%
+
+            let currentType = 'word';
+
+            // Paper Size Logic
+            const paperSizes = {
+                'a4': { width: '210mm', minHeight: '297mm' },
+                'a5': { width: '148mm', minHeight: '210mm' },
+                'letter': { width: '216mm', minHeight: '279mm' },
+                'a3': { width: '297mm', minHeight: '420mm' }
+            };
+
+            function updateLayoutState() {
+                // Reset styles
+                previewContent.style.maxWidth = '';
+                previewContent.style.minHeight = '';
+                previewContent.style.width = '';
+                previewContent.style.height = '';
+                previewContent.style.aspectRatio = '';
+                previewContent.style.transform = '';
+                previewContent.style.transformOrigin = 'top center';
+                previewContent.style.marginTop = '';
+                previewContent.style.marginLeft = '';
+
+                // Reset Scroll Area styles (important after HTML mode)
+                previewContent.parentElement.style.overflow = '';
+                previewContent.parentElement.style.padding = '2rem'; // Restore default padding
+
+                // Classes
+                // Classes
+                previewContent.classList.remove('iframe-mode');
+                previewContent.classList.toggle('bg-white', currentType === 'word'); // Only Word needs container background
+                previewContent.classList.toggle('shadow-lg', currentType === 'word');
+
+                if (currentType === 'word') {
+                    // Show paper selector
+                    paperSizeContainer.classList.remove('hidden');
+                    updatePaperSize(); // Apply A4/A5 etc.
+                } else if (currentType === 'ppt') {
+                    // Hide paper selector
+                    paperSizeContainer.classList.add('hidden');
+
+                    // Slide Mode: List of slides
+                    // Allow natural size handled by the slides themselves (10in fixed width)
+                    // The zoom scaling will modify the container size if needed or just content?
+                    // Zoom applies transform.
+
+                    previewContent.style.width = '10in';
+                    previewContent.style.height = 'auto';
+                    previewContent.style.maxWidth = 'none';
+                    previewContent.style.aspectRatio = '';
+
+                    previewContent.style.padding = '2rem';
+                    previewContent.style.overflow = 'visible';
+                    previewContent.style.margin = '0 auto'; // Center horizontally if space permits
+
+                    previewContent.style.display = 'flex';
+                    previewContent.style.flexDirection = 'column';
+                    previewContent.style.alignItems = 'center';
+                    previewContent.style.gap = '2rem';
+
+                    // Trigger auto-fit roughly
+                    setTimeout(fitToContainer, 100);
+
+                } else if (currentType === 'html') {
+                    // Hide paper selector
+                    paperSizeContainer.classList.add('hidden');
+                    previewContent.classList.add('iframe-mode');
+
+                    // Full fluid
+                    previewContent.style.width = '100%';
+                    previewContent.style.height = '100%'; // Full height of container
+                    previewContent.style.maxWidth = 'none';
+                    previewContent.style.padding = '0';
+                    previewContent.style.margin = '0';
+
+                    previewContent.classList.remove('bg-white', 'shadow-lg');
+
+                    // Disable outer scroll, enable iframe scroll
+                    previewContent.parentElement.style.overflow = 'hidden';
+                    previewContent.parentElement.style.padding = '0'; // Remove padding from scroll area for full bleed
+                }
+            }
+
+            function updatePaperSize() {
+                if (currentType !== 'word') return;
+
+                const size = paperSizes[paperSizeSelect.value];
+                if (size) {
+                    // Resize all pages
+                    const pages = previewContent.querySelectorAll('.word-page');
+                    pages.forEach(page => {
+                        page.style.maxWidth = size.width;
+                        page.style.minHeight = size.minHeight;
+                    });
+
+                    // Reset container to allow full width for centering
+                    previewContent.style.width = '100%';
+                    previewContent.style.maxWidth = 'none';
+                }
+            }
+
+
+            // Zoom Logic
+            function fitToContainer() {
+                if (currentType !== 'ppt') return;
+
+                // Assuming PPT slides are fixed 10in (approx 960px)
+                const SLIDE_WIDTH_PX = 960;
+                const containerWidth = previewContent.parentElement.clientWidth - 64; // - padding
+
+                if (containerWidth < SLIDE_WIDTH_PX) {
+                    // Scale down to fit
+                    let scale = containerWidth / SLIDE_WIDTH_PX;
+                    // Cap scale 
+                    if (scale > 1) scale = 1;
+                    if (scale < 0.2) scale = 0.2;
+
+                    currentZoom = scale;
+
+                    // Use top-left origin when scaling down to fit to prevent left-side clipping
+                    previewContent.style.transformOrigin = 'top left';
+                    previewContent.style.marginLeft = '0'; // Align left
+                } else {
+                    // Plenty of space
+                    currentZoom = 1;
+                    // Use center origin to keep it centered
+                    previewContent.style.transformOrigin = 'top center';
+                    previewContent.style.marginLeft = 'auto'; // Reset margin
+                }
+                updateZoom();
+            }
+
+            // Listen for resize
+            window.addEventListener('resize', () => {
+                if (currentType === 'ppt') fitToContainer();
+            });
+
+            function updateZoom() {
+                // Clamping
+                if (currentZoom < 0.1) currentZoom = 0.1;
+                if (currentZoom > 2.0) currentZoom = 2.0;
+
+                // Update UI
+                zoomLabel.textContent = Math.round(currentZoom * 100) + '%';
+
+                // Apply
+                previewContent.style.transform = `scale(${currentZoom})`;
+                // transformOrigin is handled dynamically in fitToContainer for PPT
+                if (currentType !== 'ppt') {
+                    previewContent.style.transformOrigin = 'top center';
+                }
+            }
+
+            zoomOutBtn.addEventListener('click', () => {
+                currentZoom -= 0.05;
+                updateZoom();
+            });
+
+            zoomInBtn.addEventListener('click', () => {
+                currentZoom += 0.05;
+                updateZoom();
+            });
+
+            paperSizeSelect.addEventListener('change', updatePaperSize);
+
+            marginSelect.addEventListener('change', () => {
+                hiddenMargin.value = marginSelect.value;
+                if (!previewContent.classList.contains('hidden')) {
+                    generatePreview();
+                }
+            });
+
+            // Toggle handler
+            toggles.forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    toggles.forEach(t => {
+                        t.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+                        t.classList.add('text-slate-500');
+                    });
+                    toggle.classList.remove('text-slate-500');
+                    toggle.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+
+                    currentType = toggle.dataset.type;
+
+                    updateLayoutState();
+
+                    if (!previewContent.classList.contains('hidden')) {
+                        generatePreview();
+                    }
+                });
+            });
+
+            previewBtn.addEventListener('click', generatePreview);
+
+            // Command+Enter / Ctrl+Enter shortcut
+            textInput.addEventListener('keydown', function (e) {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                    generatePreview();
+                }
+            });
+
+            function generatePreview() {
+                const text = textInput.value;
+                if (!text.trim()) return;
+
+                emptyPreview.classList.add('hidden');
+                previewContent.classList.remove('hidden');
+
+                // Loading state with skeleton
+                previewContent.innerHTML = `
+                    <div class="animate-pulse space-y-4 p-8 bg-white shadow-lg rounded-lg border border-slate-100" style="min-height: 297mm;">
+                        <div class="h-8 bg-slate-200 rounded w-3/4 mx-auto mb-8"></div>
+                        <div class="space-y-3">
+                            <div class="h-4 bg-slate-200 rounded"></div>
+                            <div class="h-4 bg-slate-200 rounded w-5/6"></div>
+                        </div>
+                    </div>
+                `;
+
+                const formData = new FormData();
+                formData.append('text', text);
+                formData.append('type', currentType);
+                formData.append('margin', marginSelect.value); // Add margin
+
+                fetch('/preview', {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(response => response.text())
+                    .then(html => {
+                        if (currentType === 'html') {
+                            // Render HTML in an Iframe for isolation
+                            const iframe = document.createElement('iframe');
+                            iframe.style.width = '100%';
+                            iframe.style.height = '100%';
+                            iframe.style.border = 'none';
+                            previewContent.innerHTML = '';
+                            previewContent.appendChild(iframe);
+
+                            // Write content to iframe
+                            const doc = iframe.contentWindow.document;
+                            doc.open();
+                            doc.write(html);
+                            doc.close();
+
+                        } else {
+                            previewContent.innerHTML = html;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        previewContent.innerHTML = `
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-6 text-center text-red-600 mx-auto max-w-md mt-10">
+                            <i class="fas fa-exclamation-circle text-2xl mb-2"></i>
+                            <p>Failed to generate preview.</p>
+                        </div>
+                    `;
+                    });
+            }
+        });
+    </script>
+</body>
+
+</html>
